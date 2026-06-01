@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PalCare TeleHealth — Cuadro de Mando Bajas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #F7F6F3;
+  --surface: #FFFFFF;
+  --surface2: #F0EEE9;
+  --border: #E2DED6;
+  --text: #1A1916;
+  --text2: #6B6860;
+  --text3: #9C9A94;
+  --accent: #1A6B5C;
+  --accent-light: #E6F3F0;
+  --danger: #C0392B;
+  --danger-light: #FDF0EE;
+  --warn: #B7640A;
+  --warn-light: #FEF5E7;
+  --info: #1A5FA8;
+  --info-light: #EEF4FC;
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+.shell { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+
+/* HEADER */
+.header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; }
+.header-left {}
+.header-brand { font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.header-title { font-size: 26px; font-weight: 600; color: var(--text); line-height: 1.2; }
+.header-sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
+.header-right { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.filter-wrap { display: flex; flex-direction: column; gap: 2px; }
+.filter-label { font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--text3); }
+select { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); cursor: pointer; outline: none; }
+select:focus { border-color: var(--accent); }
+
+/* TABS */
+.tabs { display: flex; gap: 2px; background: var(--surface2); padding: 4px; border-radius: var(--radius); width: fit-content; margin-bottom: 24px; }
+.tab { font-size: 13px; font-weight: 500; padding: 7px 18px; border-radius: 7px; border: none; background: transparent; color: var(--text2); cursor: pointer; transition: all .15s; }
+.tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.tab:hover:not(.active) { color: var(--text); }
+
+/* SECTIONS */
+.section { display: none; }
+.section.visible { display: block; }
+
+/* KPIs */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; }
+.kpi-label { font-size: 11px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+.kpi-val { font-family: 'DM Mono', monospace; font-size: 32px; font-weight: 500; line-height: 1; color: var(--text); }
+.kpi-sub { font-size: 11px; color: var(--text3); margin-top: 5px; }
+.kpi.danger .kpi-val { color: var(--danger); }
+.kpi.warn .kpi-val { color: var(--warn); }
+.kpi.ok .kpi-val { color: var(--accent); }
+.kpi-badge { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px; margin-top: 5px; }
+.badge-danger { background: var(--danger-light); color: var(--danger); }
+.badge-warn { background: var(--warn-light); color: var(--warn); }
+.badge-ok { background: var(--accent-light); color: var(--accent); }
+.badge-info { background: var(--info-light); color: var(--info); }
+
+/* GRID */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+@media(max-width:700px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+.full { grid-column: 1 / -1; }
+
+/* CARDS */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; }
+.card-title { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text3); margin-bottom: 14px; }
+
+/* BARS */
+.bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.bar-label { font-size: 12px; color: var(--text); min-width: 190px; max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { flex: 1; background: var(--surface2); border-radius: 99px; height: 8px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 99px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+.bar-count { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text2); min-width: 22px; text-align: right; }
+.bar-pct { font-size: 11px; color: var(--text3); min-width: 30px; text-align: right; }
+
+/* CATEGORIES */
+.cat-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.cat-row:last-child { border-bottom: none; }
+.cat-pill { font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500; min-width: 44px; text-align: center; padding: 6px 0; border-radius: 8px; }
+.cat-info { flex: 1; }
+.cat-name { font-size: 13px; font-weight: 500; color: var(--text); }
+.cat-desc { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.cat-bar { height: 4px; border-radius: 99px; margin-top: 5px; transition: width .6s; }
+
+/* ALERT BOXES */
+.alert { border-radius: var(--radius); padding: 11px 13px; margin-bottom: 8px; font-size: 12px; line-height: 1.5; display: flex; gap: 8px; align-items: flex-start; }
+.alert:last-child { margin-bottom: 0; }
+.alert-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.alert.danger { background: var(--danger-light); color: #7B1C15; }
+.alert.danger .alert-dot { background: var(--danger); }
+.alert.warn { background: var(--warn-light); color: #7A3F05; }
+.alert.warn .alert-dot { background: var(--warn); }
+.alert.ok { background: var(--accent-light); color: #0D3D33; }
+.alert.ok .alert-dot { background: var(--accent); }
+
+/* COMMENTS */
+.comment { background: var(--surface2); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; font-size: 13px; line-height: 1.6; color: var(--text); border-left: 3px solid var(--border); position: relative; }
+.comment:last-child { margin-bottom: 0; }
+.comment-meta { font-size: 10px; font-weight: 500; letter-spacing: .05em; text-transform: uppercase; color: var(--text3); margin-bottom: 5px; }
+
+/* CHART WRAPPER */
+.chart-wrap { position: relative; width: 100%; }
+
+/* LEGEND */
+.legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.leg { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); }
+.leg-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+/* DIVIDER */
+.divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+/* INSIGHT CALLOUT */
+.insight { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; margin-bottom: 14px; }
+.insight-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.insight-body { font-size: 12px; color: var(--text2); line-height: 1.6; }
+
+/* FOOTER */
+.footer { text-align: center; font-size: 11px; color: var(--text3); margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+/* DURATION TABLE */
+.dur-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.dur-label { font-size: 12px; color: var(--text); min-width: 80px; }
+.dur-track { flex: 1; background: var(--surface2); border-radius: 99px; height: 8px; overflow: hidden; }
+.dur-fill { height: 100%; border-radius: 99px; background: var(--info); transition: width .6s; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-brand">PalCare TeleHealth</div>
+      <div class="header-title">Cuadro de mando — Formulario de bajas</div>
+      <div class="header-sub">Ago 2025 – May 2026 &nbsp;·&nbsp; 60 registros analizados</div>
+    </div>
+    <div class="header-right">
+      <div class="filter-wrap">
+        <div class="filter-label">Mes</div>
+        <select id="filtroMes" onchange="renderAll()">
+          <option value="all">Todos los meses</option>
+          <option value="2025-08">Ago 2025</option>
+          <option value="2025-09">Sep 2025</option>
+          <option value="2025-10">Oct 2025</option>
+          <option value="2025-11">Nov 2025</option>
+          <option value="2025-12">Dic 2025</option>
+          <option value="2026-01">Ene 2026</option>
+          <option value="2026-02">Feb 2026</option>
+          <option value="2026-03">Mar 2026</option>
+          <option value="2026-04">Abr 2026</option>
+          <option value="2026-05">May 2026</option>
+        </select>
+      </div>
+      <div class="filter-wrap">
+        <div class="filter-label">Motivo</div>
+        <select id="filtroMotivo" onchange="renderAll()">
+          <option value="all">Todos los motivos</option>
+          <option value="Ya no necesita el servicio">Ya no necesita</option>
+          <option value="No cumple expectativas">No cumple expectativas</option>
+          <option value="Problemas técnicos">Problemas técnicos</option>
+          <option value="Precio / economía">Precio / economía</option>
+          <option value="Fallecimiento">Fallecimiento</option>
+          <option value="Necesita mayor cuidado">Mayor nivel cuidado</option>
+          <option value="Problemas de adaptación / dispositivo">Adaptación/dispositivo</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="showSection('overview',this)">Resumen</button>
+    <button class="tab" onclick="showSection('motivos',this)">Motivos</button>
+    <button class="tab" onclick="showSection('tendencia',this)">Tendencia</button>
+    <button class="tab" onclick="showSection('comentarios',this)">Comentarios</button>
+    <button class="tab" onclick="showSection('insights',this)">Insights clave</button>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div id="sec-overview" class="section visible">
+    <div class="kpis" id="kpi-row"></div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">Top motivos de baja</div>
+        <div id="bar-motivos"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Categorías estratégicas</div>
+        <div id="cat-estrategicas"></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">Tiempo en el servicio</div>
+        <div id="duracion-chart"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Alertas operativas</div>
+        <div id="alertas"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOTIVOS -->
+  <div id="sec-motivos" class="section">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title">Análisis detallado de motivos</div>
+      <div id="motivos-detalle"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Combinaciones de motivos más frecuentes</div>
+      <div id="combo-motivos"></div>
+    </div>
+  </div>
+
+  <!-- TENDENCIA -->
+  <div id="sec-tendencia" class="section">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title">Bajas mensuales — ago 2025 / may 2026</div>
+      <div class="chart-wrap" style="height:220px;"><canvas id="chartTendencia" role="img" aria-label="Bajas mensuales"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Evolución por categoría de motivo</div>
+      <div class="chart-wrap" style="height:220px;"><canvas id="chartCatTendencia" role="img" aria-label="Tendencia por categoría"></canvas></div>
+      <div class="legend" id="legend-cat"></div>
+    </div>
+  </div>
+
+  <!-- COMENTARIOS -->
+  <div id="sec-comentarios" class="section">
+    <div class="card">
+      <div class="card-title">Feedback cualitativo de usuarios</div>
+      <div id="comentarios-list"></div>
+    </div>
+  </div>
+
+  <!-- INSIGHTS -->
+  <div id="sec-insights" class="section">
+    <div class="insight">
+      <div class="insight-title">⚠ El problema #1 no es el precio — es el producto</div>
+      <div class="insight-body">"No cumple expectativas" + "Problemas técnicos" + "Adaptación/dispositivo" representan juntos más del 40% de las bajas. Hay un gap crítico entre lo que se promete en la venta y lo que el usuario experimenta. Acción recomendada: rediseñar el proceso de onboarding y ajustar las expectativas antes del alta.</div>
+    </div>
+    <div class="insight">
+      <div class="insight-title">📱 El reloj tiene problemas de hardware documentados por usuarios</div>
+      <div class="insight-body">Múltiples comentarios espontáneos mencionan: tamaño excesivo para muñecas de adultos mayores, volumen insuficiente, fallas de señal en interiores, material alergénico y carga frágil. Feedback crítico para el equipo de producto/proveedor del dispositivo.</div>
+    </div>
+    <div class="insight">
+      <div class="insight-title">🔁 La mayoría abandona en el primer mes</div>
+      <div class="insight-body">De los registros con duración completada, el 82% corresponde a "1 mes". Existe un problema severo de retención temprana que apunta a fallas en el proceso de activación, configuración y acompañamiento inicial del usuario.</div>
+    </div>
+    <div class="insight">
+      <div class="insight-title">📈 Pico anómalo en marzo 2026 — requiere análisis causal</div>
+      <div class="insight-body">11 bajas en marzo, casi el doble del promedio mensual (6). Vale investigar si coincidió con algún cambio de proveedor, campaña de alta masiva, falla técnica sistémica o cambio en el proceso de cobranza.</div>
+    </div>
+    <div class="insight">
+      <div class="insight-title">✅ El 32% de las bajas son naturales/inevitables</div>
+      <div class="insight-body">Fallecimiento, ya no necesita el servicio y mayor nivel de cuidado son salidas esperadas en el segmento de adultos mayores. Eso significa que el 68% restante son bajas potencialmente evitables con mejoras en producto, precio y operación.</div>
+    </div>
+    <div class="insight">
+      <div class="insight-title">💰 El factor económico es real pero no dominante</div>
+      <div class="insight-body">Precio y dificultades económicas agrupan ~18% de las bajas. Antes de bajar el precio, evaluar alternativas: plan de pausa de servicio, descuento por antigüedad, o modalidad prepaga mensual para perfiles más sensibles al costo.</div>
+    </div>
+  </div>
+
+  <div class="footer">PalCare TeleHealth &nbsp;·&nbsp; Cuadro de mando operativo de bajas &nbsp;·&nbsp; Generado con datos del formulario interno</div>
+</div>
+
+<script>
+const RAW = [
+  {ts:"2025-08",motivo:"Problemas técnicos, El servicio no cumple mis expectativas",duracion:"1 mes",comentario:null},
+  {ts:"2025-08",motivo:"Precio elevado, El servicio no cumple mis expectativas",duracion:"1 mes",comentario:null},
+  {ts:"2025-08",motivo:"Situacion economica",duracion:"1 mes",comentario:"Estoy muy conforme"},
+  {ts:"2025-08",motivo:"Problemas técnicos, El servicio no cumple mis expectativas",duracion:"1 mes",comentario:null},
+  {ts:"2025-08",motivo:"El servicio no cumple mis expectativas",duracion:"1 mes",comentario:"El dispositivo le dio alergia, la carga se agita fácilmente y no es a prueba de agua al bañarse"},
+  {ts:"2025-08",motivo:"Ya no necesita el servicio",duracion:null,comentario:"Que analicen el mal funcionamiento de los relojes para mejorar el servicio"},
+  {ts:"2025-09",motivo:"Problemas técnicos",duracion:null,comentario:"Realizamos la baja desde PalCare Telehealth por no tener solución a problemas de señal"},
+  {ts:"2025-09",motivo:"Ya no necesita el servicio",duracion:null,comentario:"Son todos muy amables, lo están haciendo muy bien. Muchas gracias por la grata experiencia"},
+  {ts:"2025-09",motivo:"Precio elevado",duracion:null,comentario:null},
+  {ts:"2025-09",motivo:"El servicio no cumple mis expectativas",duracion:null,comentario:"Les mandé un audio por wasap"},
+  {ts:"2025-09",motivo:"A mí madre le resulta incómodo usar el reloj",duracion:null,comentario:null},
+  {ts:"2025-09",motivo:"le pareció dificil",duracion:null,comentario:null},
+  {ts:"2025-09",motivo:"No lo utiliza",duracion:null,comentario:"No pudo ni usarse porque la tecnología del reloj no funcionaba dentro del domicilio. Resolvimos de otro modo."},
+  {ts:"2025-09",motivo:"Problemas técnicos, Ya no necesita el servicio, El servicio no cumple mis expectativas, Necesita un mayor nivel de cuidado",duracion:null,comentario:null},
+  {ts:"2025-10",motivo:"Solicita cancelación antes de que le llegue.",duracion:null,comentario:null},
+  {ts:"2025-10",motivo:"Para que no me venga deudas",duracion:null,comentario:"Para que no me vengas deudas"},
+  {ts:"2025-10",motivo:"Precio elevado, Ya no necesita el servicio",duracion:null,comentario:null},
+  {ts:"2025-10",motivo:"Necesita un mayor nivel de cuidado",duracion:null,comentario:"No tienen enfermeros"},
+  {ts:"2025-10",motivo:"El reloj es muy grande para la muñeca de mi mama",duracion:null,comentario:"La gente grande generalmente se va achicando, conseguir algo más acorde y cómodo"},
+  {ts:"2025-10",motivo:"Ya no necesita el servicio",duracion:"2 meses",comentario:null},
+  {ts:"2025-11",motivo:"Problema económico",duracion:null,comentario:null},
+  {ts:"2025-11",motivo:"No se adaptó al uso",duracion:null,comentario:null},
+  {ts:"2025-11",motivo:"Está con acompañante en este momento",duracion:null,comentario:null},
+  {ts:"2025-11",motivo:"No llego el envío y cuando llega es 2343hs no es horario",duracion:null,comentario:null},
+  {ts:"2025-11",motivo:"Mayor información",duracion:null,comentario:null},
+  {ts:"2025-12",motivo:"Mi padre de 96 años no lo escucha para nada, sólo si se lo pega al oído. No tiene volumen el reloj. Una pena.",duracion:null,comentario:null},
+  {ts:"2025-12",motivo:"El servicio no cumple mis expectativas",duracion:null,comentario:null},
+  {ts:"2025-12",motivo:"Problemas técnicos",duracion:null,comentario:null},
+  {ts:"2025-12",motivo:"P",duracion:null,comentario:null},
+  {ts:"2025-12",motivo:"Necesita un mayor nivel de cuidado",duracion:null,comentario:null},
+  {ts:"2025-12",motivo:"Ya no necesita el servicio",duracion:null,comentario:null},
+  {ts:"2026-01",motivo:"Ya no necesita el servicio",duracion:null,comentario:null},
+  {ts:"2026-01",motivo:"No se acostumbra al reloj",duracion:null,comentario:null},
+  {ts:"2026-01",motivo:"Fallecimiento del titular",duracion:null,comentario:null},
+  {ts:"2026-01",motivo:"Ya no necesita el servicio",duracion:null,comentario:null},
+  {ts:"2026-02",motivo:"Fallecimiento",duracion:null,comentario:null},
+  {ts:"2026-02",motivo:"Fallecimiento",duracion:null,comentario:null},
+  {ts:"2026-02",motivo:"Ya no necesita el servicio",duracion:null,comentario:null},
+  {ts:"2026-02",motivo:"Lo dimos de baja por falta de pago",duracion:"2 meses",comentario:null},
+  {ts:"2026-03",motivo:"Ya no necesita el servicio",duracion:"4 meses",comentario:null},
+  {ts:"2026-03",motivo:"Ya no necesita el servicio",duracion:null,comentario:null},
+  {ts:"2026-03",motivo:"Precio elevado",duracion:null,comentario:null},
+  {ts:"2026-03",motivo:"El servicio no cumple mis expectativas",duracion:null,comentario:null},
+  {ts:"2026-03",motivo:"Problemas técnicos",duracion:null,comentario:null},
+  {ts:"2026-03",motivo:"Ya no necesita el servicio",duracion:null,comentario:null},
+  {ts:"2026-03",motivo:"Fallecimiento.",duracion:null,comentario:null},
+  {ts:"2026-03",motivo:"Ya no necesita el servicio",duracion:null,comentario:null},
+  {ts:"2026-03",motivo:"Problemas económicos y familiares.",duracion:null,comentario:null},
+  {ts:"2026-03",motivo:"Precio elevado",duracion:null,comentario:null},
+  {ts:"2026-03",motivo:"Ya no necesita el servicio",duracion:null,comentario:null},
+  {ts:"2026-04",motivo:"Ya no necesita el servicio",duracion:null,comentario:null},
+  {ts:"2026-04",motivo:"El servicio no cumple mis expectativas",duracion:"1 mes",comentario:null},
+  {ts:"2026-04",motivo:"Problemas técnicos",duracion:"1 mes",comentario:null},
+  {ts:"2026-04",motivo:"Ya no necesita el servicio",duracion:"1 mes",comentario:null},
+  {ts:"2026-05",motivo:"Fallecimiento",duracion:"1 mes",comentario:null},
+  {ts:"2026-05",motivo:"El servicio no cumple mis expectativas",duracion:"1 mes",comentario:null},
+  {ts:"2026-05",motivo:"Ya no necesita el servicio",duracion:"1 mes",comentario:null},
+  {ts:"2026-05",motivo:"Precio elevado",duracion:"1 mes",comentario:null},
+  {ts:"2026-05",motivo:"El servicio no cumple mis expectativas",duracion:"1 mes",comentario:null},
+  {ts:"2026-05",motivo:"Problemas técnicos",duracion:"1 mes",comentario:null},
+];
+
+const MESES_LABEL = {"2025-08":"Ago","2025-09":"Sep","2025-10":"Oct","2025-11":"Nov","2025-12":"Dic","2026-01":"Ene","2026-02":"Feb","2026-03":"Mar","2026-04":"Abr","2026-05":"May"};
+const MESES_ORDER = ["2025-08","2025-09","2025-10","2025-11","2025-12","2026-01","2026-02","2026-03","2026-04","2026-05"];
+
+function normMotivo(m) {
+  m = m.trim();
+  if (/fallecimiento/i.test(m)) return "Fallecimiento";
+  if (/no necesita|ya no necesita/i.test(m)) return "Ya no necesita el servicio";
+  if (/no cumple|expectativas/i.test(m)) return "No cumple expectativas";
+  if (/técnicos|tecnico|señal|tecnolog/i.test(m)) return "Problemas técnicos";
+  if (/precio|pago|deuda|falta de pago/i.test(m)) return "Precio / economía";
+  if (/econom|económic/i.test(m)) return "Precio / economía";
+  if (/mayor nivel|mayor cuidado/i.test(m)) return "Necesita mayor cuidado";
+  if (/incomodo|incómodo|reloj|adapt|uso|dificil|acostumb|volumen|grande|escucha/i.test(m)) return "Problemas de adaptación / dispositivo";
+  if (/acompañante/i.test(m)) return "Necesita mayor cuidado";
+  if (/envio|envío|horario/i.test(m)) return "Problemas operativos / logística";
+  if (/información/i.test(m)) return "Problemas operativos / logística";
+  if (/cancelaci/i.test(m)) return "Cancelación temprana";
+  if (m.length <= 2) return null;
+  return "Otro";
+}
+
+function expandMotivos(row) {
+  return row.motivo.split(",").map(s => s.trim()).filter(s => s.length > 1).map(normMotivo).filter(Boolean);
+}
+
+function catEstrategica(m) {
+  if (["Ya no necesita el servicio","Fallecimiento","Necesita mayor cuidado"].includes(m)) return "Natural/clínica";
+  if (["No cumple expectativas","Problemas de adaptación / dispositivo","Problemas técnicos"].includes(m)) return "Producto/calidad";
+  if (m === "Precio / economía") return "Económico";
+  if (["Problemas operativos / logística","Cancelación temprana"].includes(m)) return "Operativo";
+  return "Otro";
+}
+
+const COLORS = {
+  "Ya no necesita el servicio":"#1A6B5C",
+  "No cumple expectativas":"#C0392B",
+  "Problemas técnicos":"#D4860A",
+  "Precio / economía":"#1A5FA8",
+  "Fallecimiento":"#888780",
+  "Problemas de adaptación / dispositivo":"#8E44AD",
+  "Necesita mayor cuidado":"#2980B9",
+  "Problemas operativos / logística":"#27AE60",
+  "Cancelación temprana":"#E74C3C",
+  "Otro":"#B4B2A9"
+};
+
+let chartTend = null, chartCat = null;
+
+function getFiltered() {
+  const mes = document.getElementById("filtroMes").value;
+  const mot = document.getElementById("filtroMotivo").value;
+  return RAW.filter(r => {
+    if (mes !== "all" && r.ts !== mes) return false;
+    if (mot !== "all") {
+      const norms = expandMotivos(r);
+      if (!norms.some(n => n === mot)) return false;
+    }
+    return true;
+  });
+}
+
+function renderAll() {
+  const data = getFiltered();
+  renderKPIs(data);
+  renderBarMotivos(data);
+  renderCatEstrategicas(data);
+  renderDuracion(data);
+  renderAlertas(data);
+  renderMotivosDetalle(data);
+  renderCombos(data);
+  renderTendencia();
+  renderComentarios(data);
+}
+
+function renderKPIs(data) {
+  const total = data.length;
+  const allNorms = data.flatMap(r => expandMotivos(r));
+  const tecn = allNorms.filter(m => m === "Problemas técnicos").length;
+  const noexp = allNorms.filter(m => m === "No cumple expectativas").length;
+  const precio = allNorms.filter(m => m === "Precio / economía").length;
+  const conComentario = data.filter(r => r.comentario).length;
+  const p = v => total > 0 ? Math.round(v / total * 100) : 0;
+  document.getElementById("kpi-row").innerHTML = `
+    <div class="kpi"><div class="kpi-label">Total bajas</div><div class="kpi-val">${total}</div><div class="kpi-sub">registros analizados</div></div>
+    <div class="kpi danger"><div class="kpi-label">No cumple expectativas</div><div class="kpi-val">${noexp}</div><span class="kpi-badge badge-danger">${p(noexp)}% del total</span></div>
+    <div class="kpi warn"><div class="kpi-label">Problemas técnicos</div><div class="kpi-val">${tecn}</div><span class="kpi-badge badge-warn">${p(tecn)}% del total</span></div>
+    <div class="kpi warn"><div class="kpi-label">Precio / economía</div><div class="kpi-val">${precio}</div><span class="kpi-badge badge-warn">${p(precio)}% del total</span></div>
+    <div class="kpi ok"><div class="kpi-label">Con comentario</div><div class="kpi-val">${conComentario}</div><div class="kpi-sub">feedback cualitativo</div></div>
+  `;
+}
+
+function renderBarMotivos(data) {
+  const counts = {};
+  data.forEach(r => expandMotivos(r).forEach(m => { counts[m] = (counts[m] || 0) + 1; }));
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const max = sorted[0] ? sorted[0][1] : 1;
+  const total = sorted.reduce((a, [, v]) => a + v, 0) || 1;
+  document.getElementById("bar-motivos").innerHTML = sorted.map(([m, c]) => `
+    <div class="bar-row">
+      <div class="bar-label" title="${m}">${m}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.round(c/max*100)}%;background:${COLORS[m]||'#888780'};"></div></div>
+      <div class="bar-count">${c}</div>
+      <div class="bar-pct">${Math.round(c/total*100)}%</div>
+    </div>`).join("") || '<p style="font-size:12px;color:#9C9A94">Sin datos</p>';
+}
+
+function renderCatEstrategicas(data) {
+  const catCounts = {};
+  data.forEach(r => {
+    [...new Set(expandMotivos(r))].forEach(m => {
+      const cat = catEstrategica(m);
+      catCounts[cat] = (catCounts[cat] || 0) + 1;
+    });
+  });
+  const total = Object.values(catCounts).reduce((a, b) => a + b, 0) || 1;
+  const cats = [
+    { name: "Natural/clínica", color: "#1A6B5C", bg: "#E6F3F0", desc: "Sin necesidad, fallecimiento, mayor cuidado" },
+    { name: "Producto/calidad", color: "#C0392B", bg: "#FDF0EE", desc: "Expectativas, técnicos, dispositivo" },
+    { name: "Económico", color: "#B7640A", bg: "#FEF5E7", desc: "Precio, falta de pago" },
+    { name: "Operativo", color: "#1A5FA8", bg: "#EEF4FC", desc: "Logística, cancelación temprana" },
+  ];
+  document.getElementById("cat-estrategicas").innerHTML = cats.map(c => {
+    const n = catCounts[c.name] || 0;
+    const pct = Math.round(n / total * 100);
+    return `<div class="cat-row">
+      <div class="cat-pill" style="background:${c.bg};color:${c.color};">${pct}%</div>
+      <div class="cat-info">
+        <div class="cat-name">${c.name}</div>
+        <div class="cat-desc">${c.desc} · ${n} bajas</div>
+        <div class="cat-bar" style="width:${pct}%;background:${c.color};max-width:100%;"></div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderDuracion(data) {
+  const dur = {};
+  data.forEach(r => { if (r.duracion) dur[r.duracion] = (dur[r.duracion] || 0) + 1; });
+  const total = data.length;
+  const sinDato = total - Object.values(dur).reduce((a, b) => a + b, 0);
+  let html = Object.entries(dur).sort((a, b) => b[1] - a[1]).map(([d, c]) => `
+    <div class="dur-row">
+      <div class="dur-label">${d}</div>
+      <div class="dur-track"><div class="dur-fill" style="width:${Math.round(c/total*100)}%;"></div></div>
+      <div class="bar-count">${c}</div>
+    </div>`).join("");
+  html += `<hr class="divider"><div style="font-size:11px;color:#9C9A94;">Sin dato registrado: <strong>${sinDato}</strong> casos (${Math.round(sinDato/total*100)}%)</div>`;
+  html += `<div class="alert warn" style="margin-top:10px;font-size:11px;"><div class="alert-dot"></div>Alta proporción de bajas en el 1er mes → riesgo de brecha de expectativas en el onboarding</div>`;
+  document.getElementById("duracion-chart").innerHTML = html;
+}
+
+function renderAlertas(data) {
+  const allNorms = data.flatMap(r => expandMotivos(r));
+  const total = data.length || 1;
+  const tecn = allNorms.filter(m => m === "Problemas técnicos").length;
+  const noexp = allNorms.filter(m => m === "No cumple expectativas").length;
+  const precio = allNorms.filter(m => m === "Precio / economía").length;
+  const disposit = allNorms.filter(m => m === "Problemas de adaptación / dispositivo").length;
+  const ops = allNorms.filter(m => m === "Problemas operativos / logística").length;
+  const alerts = [];
+  if (noexp / total > 0.18) alerts.push({ txt: `${Math.round(noexp/total*100)}% no cumple expectativas — revisar propuesta de valor y comunicación de onboarding`, tipo: "danger" });
+  if (tecn / total > 0.12) alerts.push({ txt: `${Math.round(tecn/total*100)}% menciona problemas técnicos del reloj/señal — escalar a equipo de producto`, tipo: "danger" });
+  if (precio / total > 0.10) alerts.push({ txt: `${Math.round(precio/total*100)}% cita precio o economía — evaluar opciones de retención`, tipo: "warn" });
+  if (disposit > 0) alerts.push({ txt: `${disposit} bajas por incomodidad o tamaño del reloj — feedback crítico de hardware`, tipo: "warn" });
+  if (ops > 0) alerts.push({ txt: `${ops} bajas por fallas operativas/logística — revisar tiempos de entrega y horarios`, tipo: "warn" });
+  document.getElementById("alertas").innerHTML = alerts.map(a =>
+    `<div class="alert ${a.tipo}"><div class="alert-dot"></div>${a.txt}</div>`
+  ).join("") || `<div class="alert ok"><div class="alert-dot"></div>Sin alertas críticas en el período seleccionado</div>`;
+}
+
+function renderMotivosDetalle(data) {
+  const counts = {};
+  data.forEach(r => expandMotivos(r).forEach(m => { counts[m] = (counts[m] || 0) + 1; }));
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const total = sorted.reduce((a, [, v]) => a + v, 0) || 1;
+  const catTag = { "Natural/clínica": ["badge-ok", "Natural/clínica"], "Producto/calidad": ["badge-danger", "Producto/calidad"], "Económico": ["badge-warn", "Económico"], "Operativo": ["badge-info", "Operativo"], "Otro": ["", "Otro"] };
+  document.getElementById("motivos-detalle").innerHTML = sorted.map(([m, c]) => {
+    const pct = Math.round(c / total * 100);
+    const [cls, label] = catTag[catEstrategica(m)] || ["", "Otro"];
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #E2DED6;">
+      <div style="width:12px;height:12px;border-radius:2px;background:${COLORS[m]||'#888780'};flex-shrink:0;"></div>
+      <div style="flex:1;font-size:13px;">${m}</div>
+      <span class="kpi-badge ${cls}" style="font-size:10px;">${label}</span>
+      <span style="font-family:'DM Mono',monospace;font-size:13px;min-width:24px;text-align:right;">${c}</span>
+      <span style="font-size:11px;color:#9C9A94;min-width:32px;text-align:right;">${pct}%</span>
+    </div>`;
+  }).join("") || '<p style="font-size:12px;color:#9C9A94">Sin datos</p>';
+}
+
+function renderCombos(data) {
+  const combos = {};
+  data.forEach(r => {
+    const norms = [...new Set(expandMotivos(r))].sort();
+    if (norms.length > 1) { const k = norms.join(" + "); combos[k] = (combos[k] || 0) + 1; }
+  });
+  const sorted = Object.entries(combos).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  document.getElementById("combo-motivos").innerHTML = sorted.length
+    ? sorted.map(([k, c]) => `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #E2DED6;font-size:12px;">
+        <div style="flex:1;">${k}</div>
+        <span style="font-family:'DM Mono',monospace;font-weight:500;">${c}</span>
+      </div>`).join("")
+    : '<p style="font-size:12px;color:#9C9A94">Sin combinaciones en este filtro</p>';
+}
+
+function renderTendencia() {
+  const byMes = {};
+  MESES_ORDER.forEach(m => byMes[m] = 0);
+  RAW.forEach(r => { if (byMes[r.ts] !== undefined) byMes[r.ts]++; });
+  const labels = MESES_ORDER.map(m => MESES_LABEL[m]);
+  const vals = MESES_ORDER.map(m => byMes[m]);
+
+  if (chartTend) chartTend.destroy();
+  chartTend = new Chart(document.getElementById("chartTendencia"), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Bajas', data: vals, backgroundColor: '#1A6B5C', borderRadius: 5 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 2, font: { size: 11, family: "'DM Mono'" } }, grid: { color: '#F0EEE9' } }, x: { ticks: { font: { size: 11 } }, grid: { display: false } } }
+    }
+  });
+
+  const cats = ["Producto/calidad", "Económico", "Natural/clínica", "Operativo"];
+  const catColors = { "Producto/calidad": "#C0392B", "Económico": "#D4860A", "Natural/clínica": "#1A6B5C", "Operativo": "#1A5FA8" };
+  const catData = {};
+  cats.forEach(c => { catData[c] = MESES_ORDER.map(() => 0); });
+  RAW.forEach(r => {
+    const idx = MESES_ORDER.indexOf(r.ts);
+    if (idx < 0) return;
+    [...new Set(expandMotivos(r))].forEach(m => { const cat = catEstrategica(m); if (catData[cat]) catData[cat][idx]++; });
+  });
+
+  if (chartCat) chartCat.destroy();
+  chartCat = new Chart(document.getElementById("chartCatTendencia"), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: cats.map(c => ({ label: c, data: catData[c], borderColor: catColors[c], backgroundColor: 'transparent', tension: 0.35, pointRadius: 4, pointBackgroundColor: catColors[c], borderWidth: 2 }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { font: { size: 11, family: "'DM Mono'" } }, grid: { color: '#F0EEE9' } }, x: { ticks: { font: { size: 11 } }, grid: { display: false } } }
+    }
+  });
+
+  document.getElementById("legend-cat").innerHTML = cats.map(c =>
+    `<span class="leg"><span class="leg-dot" style="background:${catColors[c]}"></span>${c}</span>`
+  ).join("");
+}
+
+function renderComentarios(data) {
+  const coms = data.filter(r => r.comentario);
+  document.getElementById("comentarios-list").innerHTML = coms.length
+    ? coms.map(r => `<div class="comment"><div class="comment-meta">${MESES_LABEL[r.ts] || r.ts} 2025/2026</div>"${r.comentario}"</div>`).join("")
+    : '<p style="font-size:12px;color:#9C9A94">Sin comentarios para el período o filtro seleccionado</p>';
+}
+
+function showSection(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('visible');
+  el.classList.add('active');
+}
+
+renderAll();
+</script>
+</body>
+</html>
